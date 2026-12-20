@@ -1,0 +1,76 @@
+import 'dart:io';
+
+import 'package:decimal/decimal.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:zahi_food_coster/core/costing.dart';
+import 'package:zahi_food_coster/data/db.dart';
+import 'package:zahi_food_coster/data/repo.dart';
+import 'package:zahi_food_coster/main.dart';
+import 'package:zahi_food_coster/ui/app_state.dart';
+
+void main() {
+  sqfliteFfiInit();
+
+  Future<void> settle(WidgetTester t) async {
+    for (var i = 0; i < 12; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+      await t.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  testWidgets('app starts, shows dashboard with real data and opens main screens', (t) async {
+    t.view.physicalSize = const Size(1080, 2340);
+    t.view.devicePixelRatio = 2.6;
+    addTearDown(t.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    late AppState state;
+    await t.runAsync(() async {
+      final dir = await Directory.systemTemp.createTemp('zfcw');
+      final db = await AppDb.open(path: '${dir.path}/w.db', factory: databaseFactoryFfiNoIsolate);
+      final repo = Repo(db);
+      state = AppState(repo, await SharedPreferences.getInstance());
+      await state.init();
+      await repo.saveIngredient(
+        Ingredient(
+          businessId: state.bid,
+          name: 'Mozzarella',
+          purchaseQty: Decimal.fromInt(5),
+          purchaseUnit: 'kg',
+          purchasePrice: Decimal.fromInt(4500),
+        ),
+      );
+    });
+    await t.pumpWidget(ChangeNotifierProvider.value(value: state, child: const ZahiFoodCosterApp()));
+    await settle(t);
+    expect(find.text('Dashboard'), findsWidgets);
+    expect(find.text('Total Ingredients'), findsOneWidget);
+    expect(find.text('Lounge Food Café'), findsWidgets);
+
+    await t.tap(find.text('Ingredients').last);
+    await settle(t);
+    expect(find.text('Mozzarella'), findsOneWidget);
+    expect(find.textContaining('900.00 / kg'), findsOneWidget);
+
+    await t.tap(find.text('Recipes').last);
+    await settle(t);
+    expect(find.text('New Recipe'), findsOneWidget);
+
+    await t.tap(find.text('Reports').last);
+    await settle(t);
+    expect(find.text('Total Selling Value'), findsOneWidget);
+
+    await t.tap(find.text('Settings').last);
+    await settle(t);
+    expect(find.text('Target Food Cost %'), findsOneWidget);
+
+    // Urdu switches direction to right-to-left
+    await t.runAsync(() => state.setLang('ur'));
+    await settle(t);
+    expect(find.text('سیٹنگز'), findsWidgets);
+    expect(Directionality.of(t.element(find.text('سیٹنگز').first)), TextDirection.rtl);
+  });
+}

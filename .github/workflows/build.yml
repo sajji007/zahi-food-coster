@@ -1,0 +1,91 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      # Keeps the same signing key between builds so a new APK installs
+      # as an update over the old one. No key is stored in the repository.
+      - name: Restore signing key cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: zfc-signing-key-v1
+
+      - name: Create signing key if missing
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey \
+              -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Release key from repository secrets (optional)
+        env:
+          ZFC_KEYSTORE_B64: ${{ secrets.ZFC_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$ZFC_KEYSTORE_B64" ]; then
+            echo "$ZFC_KEYSTORE_B64" | base64 -d > $RUNNER_TEMP/release.jks
+            echo "ZFC_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> $GITHUB_ENV
+            echo "Using release key from secrets"
+          else
+            echo "No release key secret, signing with the cached build key"
+          fi
+
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+
+      - name: Build APKs
+        env:
+          ZFC_KEYSTORE_PASSWORD: ${{ secrets.ZFC_KEYSTORE_PASSWORD }}
+          ZFC_KEY_ALIAS: ${{ secrets.ZFC_KEY_ALIAS }}
+          ZFC_KEY_PASSWORD: ${{ secrets.ZFC_KEY_PASSWORD }}
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+        run: |
+          flutter build apk --release --dart-define=GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID
+          flutter build apk --debug --dart-define=GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID
+          V=$(grep '^version:' pubspec.yaml | sed 's/version: //; s/+.*//')
+          mkdir -p out
+          cp build/app/outputs/flutter-apk/app-release.apk out/ZahiFoodCoster-v$V-build${{ github.run_number }}-release.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk out/ZahiFoodCoster-v$V-build${{ github.run_number }}-debug.apk
+          keytool -printcert -jarfile out/*-release.apk | grep -E "SHA1|SHA-1|SHA256" | head -3 || true
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zahi-food-coster-apks
+          path: out/*.apk
+
+      - name: Publish test release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Zahi Food Coster test build ${{ github.run_number }}
+          prerelease: true
+          files: out/*.apk
+          body: |
+            Test build. Install the **release** APK on your phone.
+            The debug APK is bigger and only for troubleshooting.
