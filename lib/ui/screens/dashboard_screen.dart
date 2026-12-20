@@ -16,6 +16,7 @@ import 'home_shell.dart';
 import 'packaging_screen.dart';
 import 'pizza_screen.dart';
 import 'price_impact_screen.dart';
+import 'quick_cost_screen.dart';
 import 'recipe_editor_screen.dart';
 import 'wastage_screen.dart';
 
@@ -134,6 +135,13 @@ class DashboardScreen extends StatelessWidget {
               ],
             ),
             SectionTitle(t('Quick Menu')),
+            MenuTile(
+              icon: Icons.calculate,
+              title: t('Quick Cost Calculator'),
+              subtitle: t('Item name, prices, instant food cost'),
+              onTap: () => open(const QuickCostListScreen()),
+            ),
+            const SizedBox(height: 10),
             GridView.count(
               crossAxisCount: 2,
               shrinkWrap: true,
@@ -296,6 +304,7 @@ class DashboardScreen extends StatelessWidget {
     'packaging' => Icons.takeout_dining_outlined,
     'wastage' => Icons.delete_sweep_outlined,
     'pizza' => Icons.local_pizza_outlined,
+    'quick' => Icons.calculate_outlined,
     _ => Icons.history,
   };
 }

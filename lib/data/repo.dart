@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../core/costing.dart';
 import '../core/money.dart';
+import '../core/quick_cost.dart';
 import '../core/units.dart';
 
 class Business {
@@ -896,6 +897,63 @@ class Repo {
   }
 
   Future<void> deleteWastage(int bid, int id) => db.delete('wastage_records', where: 'id=? AND business_id=?', whereArgs: [id, bid]);
+
+  // ---------------------------------------------------------------- quick cost calculator
+  Future<List<QuickCost>> quickCosts(int bid) async {
+    final rows = await db.query('quick_costs', where: 'business_id=?', whereArgs: [bid], orderBy: 'updated_at DESC, id DESC');
+    final items = await db.rawQuery(
+      'SELECT i.* FROM quick_cost_items i JOIN quick_costs q ON q.id=i.quick_cost_id WHERE q.business_id=? ORDER BY i.sort, i.id',
+      [bid],
+    );
+    final by = <int, List<QuickLine>>{};
+    for (final i in items) {
+      by.putIfAbsent(i['quick_cost_id'] as int, () => []).add(QuickLine(name: i['name'] as String, amount: _d(i['amount'])));
+    }
+    return [
+      for (final r in rows)
+        QuickCost(
+          id: r['id'] as int,
+          businessId: bid,
+          name: r['name'] as String,
+          sellingPrice: _d(r['selling_price']),
+          notes: (r['notes'] ?? '') as String,
+          lines: by[r['id']] ?? [],
+          updatedAt: _dt(r['updated_at']),
+        ),
+    ];
+  }
+
+  /// Saves a quick cost sheet. Empty rows (no name and no price) are dropped.
+  Future<int> saveQuickCost(QuickCost q) async {
+    final bid = q.businessId;
+    late int id;
+    await db.transaction((txn) async {
+      final row = {'business_id': bid, 'name': q.name.trim(), 'selling_price': _s(q.sellingPrice), 'notes': q.notes, 'updated_at': _now()};
+      if (q.id == null) {
+        row['created_at'] = _now();
+        id = await txn.insert('quick_costs', row);
+        q.id = id;
+      } else {
+        id = q.id!;
+        await txn.update('quick_costs', row, where: 'id=? AND business_id=?', whereArgs: [id, bid]);
+      }
+      await txn.delete('quick_cost_items', where: 'quick_cost_id=?', whereArgs: [id]);
+      var k = 0;
+      for (final l in q.lines) {
+        if (l.name.trim().isEmpty && l.amount == null) continue;
+        await txn.insert('quick_cost_items', {
+          'quick_cost_id': id,
+          'name': l.name.trim(),
+          'amount': l.amount?.toString() ?? '',
+          'sort': k++,
+        });
+      }
+      await log(bid, 'quick', 'Quick cost saved: ${q.name} = ${M.rs(q.total)}', txn);
+    });
+    return id;
+  }
+
+  Future<void> deleteQuickCost(int bid, int id) => db.delete('quick_costs', where: 'id=? AND business_id=?', whereArgs: [id, bid]);
 
   // ---------------------------------------------------------------- history
   Future<List<Snapshot>> snapshots(int bid, {DateTime? from, DateTime? to, int? recipeId}) async {

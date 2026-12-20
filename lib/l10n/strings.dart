@@ -145,6 +145,15 @@ class S {
     'Add business': 'کاروبار شامل کریں',
     'Branding on bills / reports': 'رپورٹس پر برانڈنگ',
     'Categories': 'کیٹیگریز',
+    'Quick Cost Calculator': 'فوری لاگت کیلکولیٹر',
+    'Item name, prices, instant food cost': 'آئٹم کا نام، قیمتیں، فوری فوڈ کاسٹ',
+    'New calculation': 'نیا حساب',
+    'Item name': 'آئٹم کا نام',
+    'Price (Rs.)': 'قیمت (روپے)',
+    'Add row': 'نئی لائن شامل کریں',
+    'optional': 'اختیاری',
+    'Clear': 'صاف کریں',
+    'Saved costs': 'محفوظ حسابات',
   };
 }
 

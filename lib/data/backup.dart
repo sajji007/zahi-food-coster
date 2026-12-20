@@ -37,7 +37,9 @@ class BackupService {
   Future<List<int>> export() async {
     final tables = <String, Object?>{};
     final images = <String, String>{};
+    final existing = {for (final r in await db.rawQuery("SELECT name FROM sqlite_master WHERE type='table'")) r['name'] as String};
     for (final t in AppDb.tables) {
+      if (!existing.contains(t)) continue;
       final rows = await db.query(t);
       tables[t] = rows;
       if (t == 'ingredients' || t == 'recipes') {

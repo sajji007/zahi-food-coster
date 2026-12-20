@@ -5,6 +5,14 @@
 - Settings → Target Food Cost % (default 35%) apni marzi ka rakhein.
 - Zaban: Settings → Language → English / اردو. Theme: Dark / Light.
 
+## 1a. Quick Cost Calculator (foran hisaab)
+- Dashboard → Quick Menu ke oopar **Quick Cost Calculator** → **New calculation**.
+- Oopar item ka naam (jaise Zinger Burger), neeche har cheez ka naam aur uski qeemat (Rs.) likhein.
+- Shuru mein 2 lines hoti hain; **Add row** se jitni chahein badhayein, ✕ se hatayein.
+- Neeche Total Food Cost foran banta hai. Selling price likhein to Food Cost %, gross contribution aur suggested price bhi.
+- **Save** se "Saved costs" list mein mehfooz (har business ki alag). Wahan search, khol kar edit, share aur delete.
+- Ingredient list, units ya grams ki zaroorat nahi.
+
 ## 2. Ingredients (atta, cheese, chicken…)
 - Ingredients tab → **Add**. Naam, category, purchase quantity, unit aur qeemat likhein.
   Misaal: Mozzarella 5 KG = Rs. 4,500 → app khud Rs. 900/KG aur Rs. 0.90/gram nikalti hai.

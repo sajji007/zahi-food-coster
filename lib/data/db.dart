@@ -4,7 +4,7 @@ import 'package:sqflite/sqflite.dart';
 /// SQLite database. Money and quantities are stored as TEXT decimals so no
 /// floating point rounding ever touches them.
 class AppDb {
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
   static const String fileName = 'zahi_food_coster.db';
 
   /// Tables in dependency order (used by backup / restore).
@@ -28,15 +28,17 @@ class AppDb {
     'price_impacts',
     'wastage_records',
     'activity_log',
+    'quick_costs',
+    'quick_cost_items',
   ];
 
-  static Future<Database> open({String? path, DatabaseFactory? factory}) async {
+  static Future<Database> open({String? path, DatabaseFactory? factory, int? version}) async {
     final f = factory ?? databaseFactory;
     final dbPath = path ?? p.join(await f.getDatabasesPath(), fileName);
     return f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: schemaVersion,
+        version: version ?? schemaVersion,
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
         },
@@ -53,8 +55,13 @@ class AppDb {
   /// Migrations run step by step; never edit an old step, add a new one.
   static Future<void> _migrate(Database db, int from, int to) async {
     final batch = db.batch();
-    if (from < 1) {
+    if (from < 1 && to >= 1) {
       for (final s in _v1) {
+        batch.execute(s);
+      }
+    }
+    if (from < 2 && to >= 2) {
+      for (final s in _v2) {
         batch.execute(s);
       }
     }
@@ -268,5 +275,26 @@ class AppDb {
     'CREATE INDEX idx_items_rec ON recipe_items(recipe_id)',
     'CREATE INDEX idx_snap_bus ON recipe_snapshots(business_id, at)',
     'CREATE INDEX idx_pc_bus ON price_changes(business_id, at)',
+  ];
+
+  /// v2: Quick Cost Calculator (item name + typed ingredient prices).
+  static const List<String> _v2 = [
+    '''CREATE TABLE quick_costs(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      selling_price TEXT,
+      notes TEXT DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )''',
+    '''CREATE TABLE quick_cost_items(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      quick_cost_id INTEGER NOT NULL REFERENCES quick_costs(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      amount TEXT NOT NULL,
+      sort INTEGER DEFAULT 0
+    )''',
+    'CREATE INDEX idx_qc_bus ON quick_costs(business_id)',
   ];
 }

@@ -143,7 +143,7 @@ class SettingsScreen extends StatelessWidget {
             const Center(child: BrandTitle()),
             const SizedBox(height: 4),
             Center(
-              child: Text('Version 1.0.0 • Zahi Tech • 0301-8820444', style: TextStyle(color: context.dim, fontSize: 12)),
+              child: Text('Version 1.0.1 • Zahi Tech • 0301-8820444', style: TextStyle(color: context.dim, fontSize: 12)),
             ),
           ],
         );

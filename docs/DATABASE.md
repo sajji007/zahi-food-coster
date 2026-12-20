@@ -1,4 +1,4 @@
-# Database schema (SQLite, version 1)
+# Database schema (SQLite, version 2)
 
 File: `zahi_food_coster.db` in the app's private storage. Foreign keys on.
 Money and quantities are stored as TEXT decimals (e.g. `"4500"`, `"0.168"`) and calculated with
@@ -27,6 +27,8 @@ Deleting a business cascades to all its data.
 | price_impacts | Affected recipes for a price change, old and new cost, selling price, target % |
 | wastage_records | Wastage calculator records |
 | activity_log | Recent activity shown on the dashboard |
+| quick_costs | (v2) Quick Cost Calculator sheets: item name, optional selling price |
+| quick_cost_items | (v2) Rows of a sheet: name and typed price (empty price = not counted, shown as warning) |
 
 ## Costing rules
 - Ingredient unit cost = purchase price ÷ usable quantity (in g, ml or pc). Waste is counted once,
@@ -40,4 +42,5 @@ Deleting a business cascades to all its data.
 
 ## Migrations
 `AppDb._migrate(from, to)` runs numbered steps. Add new steps for new versions; never edit old ones.
-Backups store `schema_version`; a backup from a newer version is refused.
+Backups store `schema_version`; a backup from a newer version is refused. Older backups restore fine (missing tables stay empty).
+- v1 → v2 (app 1.0.1): adds quick_costs and quick_cost_items.

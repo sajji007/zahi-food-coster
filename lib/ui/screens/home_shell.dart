@@ -13,6 +13,7 @@ import 'ingredients_screen.dart';
 import 'packaging_screen.dart';
 import 'pizza_screen.dart';
 import 'price_impact_screen.dart';
+import 'quick_cost_screen.dart';
 import 'recipes_screen.dart';
 import 'reports_screen.dart';
 import 'settings_screen.dart';
@@ -149,6 +150,7 @@ class HomeShellState extends State<HomeShell> {
             ),
             const Divider(),
             item(Icons.home_outlined, t('Dashboard'), () => go(0)),
+            item(Icons.calculate, t('Quick Cost Calculator'), () => open(context, const QuickCostListScreen())),
             item(Icons.inventory_2_outlined, t('Ingredients'), () => go(2)),
             item(Icons.restaurant_outlined, t('Recipe Costing'), () => go(1)),
             item(Icons.blender_outlined, t('Batch Calculator'), () => open(context, const BatchScreen())),
