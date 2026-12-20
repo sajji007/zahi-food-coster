@@ -291,9 +291,12 @@ class _RecipeEditorScreenState extends State<RecipeEditorScreen> with SingleTick
                     children: [
                       Icon(Icons.add_circle_outline, color: ZColors.orange),
                       SizedBox(width: 6),
-                      Text(
-                        'Add ingredient / sub-recipe',
-                        style: TextStyle(color: ZColors.orange, fontWeight: FontWeight.w700),
+                      Flexible(
+                        child: Text(
+                          'Add ingredient / sub-recipe',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: ZColors.orange, fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ],
                   ),

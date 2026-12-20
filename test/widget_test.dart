@@ -11,6 +11,9 @@ import 'package:zahi_food_coster/data/db.dart';
 import 'package:zahi_food_coster/data/repo.dart';
 import 'package:zahi_food_coster/main.dart';
 import 'package:zahi_food_coster/ui/app_state.dart';
+import 'package:zahi_food_coster/ui/screens/recipe_editor_screen.dart';
+import 'package:zahi_food_coster/ui/screens/pizza_screen.dart';
+import 'package:zahi_food_coster/ui/theme.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -72,5 +75,44 @@ void main() {
     await settle(t);
     expect(find.text('سیٹنگز'), findsWidgets);
     expect(Directionality.of(t.element(find.text('سیٹنگز').first)), TextDirection.rtl);
+  });
+
+  testWidgets('recipe editor shows live costing from saved data', (t) async {
+    t.view.physicalSize = const Size(1080, 2340);
+    t.view.devicePixelRatio = 2.6;
+    addTearDown(t.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    late AppState state;
+    late int rid;
+    await t.runAsync(() async {
+      final dir = await Directory.systemTemp.createTemp('zfcr');
+      final db = await AppDb.open(path: '${dir.path}/r.db', factory: databaseFactoryFfiNoIsolate);
+      final repo = Repo(db);
+      state = AppState(repo, await SharedPreferences.getInstance());
+      await state.init();
+      final cheese = await repo.saveIngredient(Ingredient(
+          businessId: state.bid, name: 'Mozzarella', purchaseQty: Decimal.fromInt(5), purchaseUnit: 'kg', purchasePrice: Decimal.fromInt(4500)));
+      rid = await repo.saveRecipe(Recipe(businessId: state.bid, name: 'Chicken Pizza', sellingPrice: Decimal.fromInt(950), items: [
+        RecipeItem(type: 'ingredient', refId: cheese, qty: Decimal.fromInt(100), unit: 'g'),
+      ]));
+      await repo.createPizzaFlavour(state.bid, 'Fajita');
+    });
+    await t.pumpWidget(ChangeNotifierProvider.value(
+      value: state,
+      child: MaterialApp(theme: ZTheme.dark(), home: RecipeEditorScreen(recipeId: rid)),
+    ));
+    await settle(t);
+    expect(find.text('Chicken Pizza'), findsWidgets);
+    expect(find.text('Rs. 90.00'), findsWidgets); // line cost and total food cost
+    expect(find.text('9.47%'), findsOneWidget); // 90 / 950
+    expect(find.text('Rs. 860.00'), findsOneWidget); // gross contribution
+    await t.tap(find.text('Analysis'));
+    await settle(t);
+    expect(find.text('Suggested Selling Price'), findsOneWidget);
+
+    await t.pumpWidget(ChangeNotifierProvider.value(value: state, child: MaterialApp(theme: ZTheme.dark(), home: const PizzaScreen())));
+    await settle(t);
+    expect(find.text('Fajita'), findsOneWidget);
+    expect(find.textContaining('Medium'), findsWidgets);
   });
 }
